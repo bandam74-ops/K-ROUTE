@@ -94,6 +94,52 @@ const MIGRATIONS: string[] = [
     primary key (user_id, id)
   );
   `,
+  /* 2: 3차 — 장소 발굴 후보, 방문 후기, AI 사용량 */ `
+  create table if not exists discovery_candidates (
+    id uuid primary key default gen_random_uuid(),
+    source text not null,                -- tourapi | kakao | naver
+    external_id text not null,
+    query text not null default '',
+    category text,
+    name text not null,
+    address text not null default '',
+    sido text not null default '',
+    sigungu text not null default '',
+    lat double precision,
+    lng double precision,
+    phone text not null default '',
+    url text not null default '',
+    source_category text not null default '',
+    image_url text not null default '',
+    image_license text not null default '',
+    status text not null default 'new' check (status in ('new','approved','rejected','merged')),
+    place_id text references places(id) on delete set null,
+    fetched_at timestamptz not null default now(),
+    unique (source, external_id)
+  );
+  create index if not exists discovery_status_idx on discovery_candidates(status, fetched_at);
+
+  create table if not exists reviews (
+    user_id uuid not null references users(id) on delete cascade,
+    place_id text not null references places(id) on delete cascade,
+    rating int not null check (rating between 1 and 5),
+    criteria jsonb not null default '{}',
+    note text not null default '',
+    revisit boolean not null default false,
+    visited_on date,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    primary key (user_id, place_id)
+  );
+
+  create table if not exists ai_usage (
+    user_id uuid not null references users(id) on delete cascade,
+    day date not null,
+    kind text not null,
+    count int not null default 0,
+    primary key (user_id, day, kind)
+  );
+  `,
 ];
 
 export async function migrate(d: Db) {

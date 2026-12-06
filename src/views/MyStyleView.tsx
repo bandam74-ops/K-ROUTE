@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import WeightEditor from "@/components/WeightEditor";
 import { CATEGORIES, getCategory } from "@/lib/categories";
 import { usePrefs } from "@/lib/prefs";
 import { DEFAULT_PROFILE } from "@/lib/profile";
@@ -11,6 +13,7 @@ export default function MyStyleView() {
   const { locale, tx, derived, profile, entries, removeEntry, resetTaste, setCoachOpen, hydrated, subText, user } = usePrefs();
   const ko = locale === "ko";
   const level = understanding(derived);
+  const [editing, setEditing] = useState<CategoryKey | null>(null);
 
   const subs = Object.entries(derived.sub).filter(([, v]) => v !== 0).sort((a, b) => b[1] - a[1]);
   const regions = Object.entries(derived.region).filter(([, v]) => v !== 0).sort((a, b) => b[1] - a[1]);
@@ -91,6 +94,13 @@ export default function MyStyleView() {
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-600">
                 {base.statements.map((s) => <li key={s.ko}>{s[locale]}</li>)}
               </ul>
+              {editing === c.key ? (
+                <WeightEditor category={c.key as CategoryKey} onClose={() => setEditing(null)} />
+              ) : (
+                <button onClick={() => setEditing(c.key as CategoryKey)} className="mt-3 text-xs text-forest-700 underline underline-offset-2">
+                  ⚖ {ko ? "가중치 직접 조정" : "Adjust weights"}
+                </button>
+              )}
               <div className="mt-4 space-y-2">
                 {now.criteria.map((cr, i) => {
                   const b = base.criteria[i].weight;
@@ -170,7 +180,8 @@ export default function MyStyleView() {
               ? ko ? "로그인 상태: 기록이 내 계정에 저장되어 어느 기기에서나 같은 추천을 받습니다. 다른 사람은 볼 수 없습니다." : "Logged in: saved to your account, private, available on any device."
               : ko ? "비로그인 상태: 이 브라우저에만 저장됩니다. 로그인하면 지금까지의 기록이 계정으로 옮겨집니다." : "Not logged in: stored in this browser only. Logging in moves it to your account."}
           </li>
-          <li>{ko ? "3차 개발에서 Claude AI 기반 해석과 방문 후 평가 학습이 추가됩니다." : "Phase 3 adds Claude AI interpretation and review learning."}</li>
+          <li>{ko ? "AI 해석(로그인 + 서버 설정 시): Claude가 문장을 읽고 K-ROUTE 취향 사전의 항목만 고릅니다. 원문에 없는 해석은 버리고, 가중치 효과는 항상 사전이 정합니다." : "AI interpretation (when logged in and configured) picks only from the K-ROUTE taste dictionary; unsupported interpretations are dropped."}</li>
+          <li>{ko ? "방문 후기(MY REVIEW)를 남기면 학습 제안이 나오고, 고른 항목만 ‘[방문 후기]’ 기록으로 반영됩니다. ‘가중치 직접 조정’도 기록 1건으로 저장되어 삭제하면 되돌아갑니다." : "Reviews suggest adjustments you can accept; manual weight changes are saved as one deletable entry."}</li>
         </ul>
         <Link href="/about" className="mt-3 inline-block text-forest-700 underline underline-offset-4">{ko ? "전체 개발 현황" : "Build status"}</Link>
       </section>

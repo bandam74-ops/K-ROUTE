@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: { default: "관리자", template: "%s
 const NAV = [
   ["/admin", "대시보드"],
   ["/admin/places", "장소 관리"],
+  ["/admin/discover", "장소 발굴"],
   ["/admin/categories", "세부 카테고리"],
   ["/admin/users", "사용자"],
   ["/admin/backup", "백업 · 복구"],

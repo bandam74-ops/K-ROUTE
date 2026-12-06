@@ -17,7 +17,7 @@ export type PlaceQuery = {
   realOnly?: boolean;
 };
 
-export type PlaceWithMatch = Place & { match: PersonalMatch };
+export type PlaceWithMatch = Place & { match: PersonalMatch; /** 내 위치 기준 직선거리(km) — 가까운 순 정렬 시 */ distanceKm?: number };
 export type Scorer = (p: Place) => PersonalMatch;
 
 const STATUS_ORDER: Record<DataStatus, number> = { verified: 0, unverified: 1, sample: 2 };

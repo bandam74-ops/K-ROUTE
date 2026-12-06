@@ -30,8 +30,9 @@ export default function PlaceCard({ place }: { place: PlaceWithMatch }) {
           {subs.length > 0 && <> · {subs.join(", ")}</>}
         </p>
         <p className="line-clamp-2 text-sm text-ink-600">{place.summary[locale]}</p>
-        <div className="mt-auto pt-2">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <MatchPill match={place.match} locale={locale} />
+          {typeof place.distanceKm === "number" && <span className="text-xs text-ink-600">📍 {place.distanceKm < 10 ? place.distanceKm.toFixed(1) : Math.round(place.distanceKm)}km</span>}
         </div>
       </div>
     </Link>

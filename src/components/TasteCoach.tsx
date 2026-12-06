@@ -6,6 +6,7 @@ import { analyze, type Insight } from "@/lib/analyzer";
 import { usePrefs } from "@/lib/prefs";
 import { rankPlaces } from "@/lib/repository";
 import { nextQuestion, understanding } from "@/lib/taste";
+import { interpretTasteAction } from "@/server/actions/ai";
 
 type Stage = "ask" | "review" | "applied";
 
@@ -14,7 +15,7 @@ type Stage = "ask" | "review" | "applied";
  * 떠오르는 생각을 반복 입력 → 분석 결과 확인·선택 → 반영 → 추천 갱신 → 다음 질문.
  */
 export default function TasteCoach() {
-  const { locale, tx, coachOpen: open, setCoachOpen: setOpen, addEntry, derived, score, entries, hydrated, places, user, syncState } = usePrefs();
+  const { locale, tx, coachOpen: open, setCoachOpen: setOpen, addEntry, derived, score, entries, hydrated, places, user, syncState, aiEnabled } = usePrefs();
   const ko = locale === "ko";
   const [text, setText] = useState("");
   const [stage, setStage] = useState<Stage>("ask");
@@ -22,6 +23,10 @@ export default function TasteCoach() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [asked, setAsked] = useState(0);
   const [prevTop, setPrevTop] = useState<string[]>([]);
+  const [mode, setMode] = useState<"ai" | "rules">("rules");
+  const [aiNote, setAiNote] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const useAi = aiEnabled && Boolean(user);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const level = understanding(derived);
@@ -38,12 +43,31 @@ export default function TasteCoach() {
     return () => window.removeEventListener("keydown", onKey);
   }, [setOpen]);
 
-  function runAnalyze() {
-    if (!text.trim()) return;
-    const result = analyze(text);
+  function show(result: Insight, m: "ai" | "rules", note = "") {
     setInsight(result);
+    setMode(m);
+    setAiNote(note);
     setSelected(new Set(result.findings.map((f) => f.id)));
     setStage("review");
+  }
+
+  /** AI 해석(로그인 + 서버 키 설정 시) → 실패하거나 찾은 것이 없으면 규칙 기반 분석으로 대체 */
+  async function runAnalyze() {
+    if (!text.trim() || analyzing) return;
+    if (!useAi) return show(analyze(text), "rules");
+    setAnalyzing(true);
+    try {
+      const r = await interpretTasteAction(text);
+      if (r.ok && r.findings.length > 0) {
+        show({ findings: r.findings, unmatched: r.unmatched }, "ai", r.dropped > 0 ? (ko ? `원문과 일치하지 않는 해석 ${r.dropped}개는 제외했어요.` : `${r.dropped} unsupported interpretations removed.`) : "");
+      } else {
+        show(analyze(text), "rules", r.ok ? (ko ? "AI가 찾은 취향이 없어 규칙 기반으로 분석했어요." : "AI found nothing; used rules.") : r.error);
+      }
+    } catch {
+      show(analyze(text), "rules", ko ? "AI 연결 실패 — 규칙 기반으로 분석했어요." : "AI unavailable — used rules.");
+    } finally {
+      setAnalyzing(false);
+    }
   }
 
   function apply() {
@@ -166,8 +190,8 @@ export default function TasteCoach() {
                       {ko ? "다른 질문" : "Another question"}
                     </button>
                   )}
-                  <button onClick={runAnalyze} disabled={!text.trim()} className="ml-auto rounded-full bg-forest-800 px-5 py-2 font-semibold text-ivory-50 hover:bg-forest-700 disabled:cursor-not-allowed disabled:bg-ivory-300 disabled:text-ink-400">
-                    {ko ? "분석하기" : "Analyze"}
+                  <button onClick={runAnalyze} disabled={!text.trim() || analyzing} className="ml-auto rounded-full bg-forest-800 px-5 py-2 font-semibold text-ivory-50 hover:bg-forest-700 disabled:cursor-not-allowed disabled:bg-ivory-300 disabled:text-ink-400">
+                    {analyzing ? (ko ? "AI 해석 중…" : "Analyzing…") : ko ? "분석하기" : "Analyze"}
                   </button>
                 </div>
               </>
@@ -179,6 +203,10 @@ export default function TasteCoach() {
                   <span className="text-[11px] text-ink-400">{ko ? "입력하신 내용" : "You wrote"}</span>
                   <p className="text-ink-900">“{text}”</p>
                 </div>
+                <p className="flex items-center gap-1.5 text-[11px] text-ink-400">
+                  <span className={`rounded-full px-1.5 font-bold ${mode === "ai" ? "bg-gold-300/40 text-gold-600" : "bg-ivory-200 text-ink-600"}`}>{mode === "ai" ? (ko ? "AI 해석" : "AI") : ko ? "규칙 기반" : "Rules"}</span>
+                  {aiNote}
+                </p>
                 {insight.findings.length > 0 ? (
                   <>
                     <p className="font-semibold text-forest-900">{ko ? "이렇게 이해했어요. 맞는 것만 선택해 주세요." : "Here's what I understood. Keep what's right."}</p>
@@ -227,11 +255,10 @@ export default function TasteCoach() {
           </div>
 
           <footer className="border-t border-ivory-200 bg-white px-5 py-2.5 text-[10px] leading-relaxed text-ink-400">
-            {ko ? "키워드·문맥 규칙 기반 분석 · " : "Rule-based analysis · "}
+            {useAi ? (ko ? "AI(Claude) 해석 + 규칙 보완 · " : "AI (Claude) + rules · ") : aiEnabled ? (ko ? "규칙 기반 (로그인하면 AI 해석) · " : "Rules (log in for AI) · ") : ko ? "키워드·문맥 규칙 기반 분석 · " : "Rule-based analysis · "}
             {user
               ? ko ? `내 계정에 저장${syncState === "saving" ? " 중…" : syncState === "error" ? " 실패 — 다시 시도해 주세요" : "됨"} · ` : `saved to account${syncState === "error" ? " (failed)" : ""} · `
               : ko ? "이 브라우저에만 저장 (로그인하면 계정에 보관) · " : "browser only (log in to keep it) · "}
-            {ko ? "AI 분석은 3차 · " : "AI in phase 3 · "}
             <Link href="/my-style" onClick={() => setOpen(false)} className="text-forest-700 underline">
               {ko ? "분석 결과 전체 보기" : "See full profile"}
             </Link>

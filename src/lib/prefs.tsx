@@ -5,6 +5,7 @@ import { deleteTasteEntry, resetTasteEntries, saveTasteEntries } from "@/server/
 import type { Finding } from "./analyzer";
 import { CATEGORIES, type Category } from "./categories";
 import type { TasteProfile } from "./profile";
+import type { Review } from "./review";
 import { adjustedProfile, deriveTaste, personalMatch, type DerivedTaste, type PersonalMatch, type TasteEntry } from "./taste";
 import type { CategoryKey, Locale, Place, SessionUser, SubcategoryRow, Text } from "./types";
 
@@ -34,6 +35,13 @@ type Prefs = {
   score: (p: Place) => PersonalMatch;
   coachOpen: boolean;
   setCoachOpen: (v: boolean) => void;
+  /** 내 방문 후기 (로그인 시, 본인만) */
+  reviews: Review[];
+  setReviews: (r: Review[]) => void;
+  /** 서버에 AI(Claude) 키가 설정되어 있는지 */
+  aiEnabled: boolean;
+  /** 카카오 지도 JavaScript 키 (공개 키, 등록 도메인에서만 동작) */
+  kakaoJsKey: string;
 };
 
 const Ctx = createContext<Prefs | null>(null);
@@ -66,17 +74,25 @@ export function PrefsProvider({
   serverEntries,
   subcategories,
   places,
+  reviews: serverReviews,
+  aiEnabled,
+  kakaoJsKey,
 }: {
   children: React.ReactNode;
   places: Place[];
   user: SessionUser | null;
   serverEntries: TasteEntry[] | null;
   subcategories: SubcategoryRow[];
+  reviews: Review[];
+  aiEnabled: boolean;
+  kakaoJsKey: string;
 }) {
   const [locale, setLocaleState] = useState<Locale>("ko");
   const [entries, setEntries] = useState<TasteEntry[]>(serverEntries ?? []);
   const [hydrated, setHydrated] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [reviews, setReviews] = useState<Review[]>(serverReviews);
+  useEffect(() => setReviews(serverReviews), [serverReviews]);
   const [syncState, setSyncState] = useState<Prefs["syncState"]>(user ? "synced" : "local");
   const userId = user?.id ?? null;
   const lastUser = useRef<string | null | undefined>(undefined);
@@ -195,6 +211,10 @@ export function PrefsProvider({
     score,
     coachOpen,
     setCoachOpen,
+    reviews,
+    setReviews,
+    aiEnabled,
+    kakaoJsKey,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

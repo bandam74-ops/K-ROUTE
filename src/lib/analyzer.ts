@@ -293,3 +293,46 @@ export const QUESTIONS: { topic: Topic; q: Text; examples: Text[] }[] = [
     examples: [{ ko: "주로 아내와 둘이 다녀", en: "Mostly with my wife" }, { ko: "시끄럽고 복잡한 곳은 싫어", en: "I dislike noisy, crowded places" }],
   },
 ];
+
+// ── 3차: AI 해석 결과를 같은 사전(LEXICON)으로 변환하기 위한 공개 함수
+// AI는 개념 id·방향·강조 여부만 고르고, 실제 가중치 효과는 항상 이 사전에서 결정된다.
+
+/** AI에게 알려줄 개념 목록 (id + 한국어 이름) */
+export const CONCEPTS: { id: string; label: string }[] = LEXICON.map((x) => ({ id: x.id, label: x.label.ko }));
+
+/** AI가 고를 수 있는 지역 (시·도 / 충남 시·군) */
+export const REGION_CHOICES: { sido: string; sigungu?: string; label: string }[] = [
+  ...REGIONS.map((r) => ({ sido: r.key, label: r.key })),
+  ...(REGIONS.find((r) => r.key === "충남")?.sigungu ?? []).map((g) => ({ sido: "충남", sigungu: g.key, label: `충남 ${g.key}` })),
+];
+
+export function conceptFinding(id: string, negative: boolean, strong: boolean, matched: string): Finding | null {
+  const entry = LEXICON.find((x) => x.id === id);
+  if (!entry) return null;
+  return {
+    id: entry.id,
+    label: entry.label,
+    positive: !negative,
+    strong,
+    matched: matched.slice(0, 60),
+    explain: negative ? entry.dislike : entry.like,
+    topics: entry.topics,
+    effects: scale(entry.effects, (negative ? -1 : 1) * (strong ? 1.5 : 1)),
+  };
+}
+
+export function regionFinding(sido: string, sigungu: string | undefined, negative: boolean, strong: boolean, matched: string): Finding | null {
+  const ok = REGION_CHOICES.some((r) => r.sido === sido && (r.sigungu ?? undefined) === (sigungu || undefined));
+  if (!ok) return null;
+  const name = sigungu ? `${sido} ${sigungu}` : sido;
+  return {
+    id: `region:${sido}:${sigungu ?? ""}`,
+    label: { ko: name, en: name },
+    positive: !negative,
+    strong,
+    matched: matched.slice(0, 60),
+    explain: negative ? { ko: `${name} 지역은 덜 추천`, en: `Fewer places in ${name}` } : { ko: `${name} 지역 장소를 우선 추천`, en: `Prioritize places in ${name}` },
+    topics: ["region"],
+    effects: [{ kind: "region", sido, sigungu: sigungu || undefined, delta: (negative ? -1 : 1) * (strong ? 1.5 : 1) }],
+  };
+}

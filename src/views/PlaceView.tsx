@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { PlaceGrid } from "@/components/PlaceCard";
+import KakaoMap from "@/components/KakaoMap";
 import PickButton from "@/components/PickButton";
+import ReviewPanel from "@/components/ReviewPanel";
 import ShareButton from "@/components/ShareButton";
 import { PlaceVisual, StatusBadge } from "@/components/ui";
 import { mapLinks } from "@/lib/mapLinks";
@@ -100,8 +102,19 @@ export default function PlaceView({ id }: { id: string }) {
               ))}
             </dl>
 
+            {place.status !== "sample" && (
+              <div className="mt-6">
+                <h3 className="mb-2 font-semibold text-forest-900">{ko ? "지도" : "Map"}</h3>
+                {place.coords ? (
+                  <KakaoMap points={[{ id: place.id, lat: place.coords.lat, lng: place.coords.lng, title: place.name[locale], highlight: true }]} className="h-64" />
+                ) : (
+                  <p className="text-sm text-ink-400">{ko ? "좌표가 아직 확인되지 않아 지도에 표시하지 않습니다. 위의 지도 검색 링크를 이용해 주세요." : "Coordinates not confirmed yet — use the map links above."}</p>
+                )}
+              </div>
+            )}
+
             <h3 className="mt-6 font-semibold text-forest-900">{ko ? "추천 이유" : "Why it fits you"}</h3>
-            <p className="mt-2 text-sm leading-relaxed">{place.reason[locale]}</p>
+            <p className={`mt-2 text-sm leading-relaxed ${place.reason[locale] ? "" : "text-ink-400"}`}>{place.reason[locale] || (ko ? "아직 작성되지 않았습니다." : "Not written yet.")}</p>
 
             <h3 className="mt-6 font-semibold text-forest-900">{ko ? "정보 출처 · 최종 확인" : "Sources · Last checked"}</h3>
             <div className="mt-2 text-sm text-ink-600">
@@ -112,7 +125,7 @@ export default function PlaceView({ id }: { id: string }) {
                   ))}
                 </ul>
               ) : (
-                <p>{ko ? "등록된 출처 없음 — 2차 관리자 검토 및 3차 웹 검색 연동 후 표시됩니다." : "No sources yet — added after admin review (phase 2) and web search (phase 3)."}</p>
+                <p>{ko ? "등록된 출처 없음 — 관리자 확인 후 표시됩니다." : "No sources yet — shown after admin review."}</p>
               )}
               <p className="mt-1">{ko ? "최종 확인 날짜: " : "Last checked: "}{place.verifiedAt ?? unknown}</p>
             </div>
@@ -183,10 +196,11 @@ export default function PlaceView({ id }: { id: string }) {
                 <p className="mt-2 text-sm">★ {place.visitorRating.score} ({place.visitorRating.count}) · {place.visitorRating.source.label}</p>
               ) : (
                 <p className="mt-2 text-sm text-ink-600">
-                  {ko ? "아직 수집되지 않았습니다. 외부 리뷰 데이터는 3차 개발에서 출처와 함께 표시됩니다. 맞춤 적합도와는 별개의 지표입니다." : "Not collected yet. External reviews will appear with sources in phase 3. Separate from your match."}
+                  {ko ? "외부 방문객 평점은 표시하지 않습니다. 주요 지도·리뷰 서비스의 평점은 이용 약관상 저장·재표시가 제한되거나 유료라서, 출처가 허용된 데이터가 확보될 때만 출처와 함께 표시합니다. 맞춤 적합도와는 별개의 지표입니다." : "External visitor ratings are not shown: major services restrict storing/redisplaying them or charge for it. They will appear with sources only when permitted. Separate from your match."}
                 </p>
               )}
             </section>
+            <ReviewPanel place={place} />
           </aside>
         </div>
 

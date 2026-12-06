@@ -73,6 +73,7 @@ export default function FilterBar({ category, values, withQuery = false }: { cat
           <option value="match">{ko ? "맞춤 적합도순" : "Best match"}</option>
           <option value="status">{ko ? "정보 신뢰도순" : "Data reliability"}</option>
           <option value="name">{ko ? "이름순" : "Name"}</option>
+          <option value="near">{ko ? "내 위치에서 가까운 순" : "Nearest to me"}</option>
         </select>
       </div>
       <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-1">

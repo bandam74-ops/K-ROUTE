@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import TasteCoach from "@/components/TasteCoach";
 import { PrefsProvider } from "@/lib/prefs";
+import { aiConfigured } from "@/server/ai";
+import { listMyReviews } from "@/server/reviews";
 import { listTasteEntries } from "@/server/taste";
 import { getCurrentUser } from "@/server/auth";
 import { listPlaces, listSubcategories } from "@/server/places";
@@ -23,11 +25,11 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [user, subcategories, places] = await Promise.all([getCurrentUser(), listSubcategories(), listPlaces()]);
-  const serverEntries = user ? await listTasteEntries(user.id) : null;
+  const [serverEntries, reviews] = user ? await Promise.all([listTasteEntries(user.id), listMyReviews(user.id)]) : [null, []];
   return (
     <html lang="ko" className={`${noto.variable} ${playfair.variable}`}>
       <body className="min-h-dvh flex flex-col antialiased">
-        <PrefsProvider user={user} serverEntries={serverEntries} subcategories={subcategories} places={places}>
+        <PrefsProvider user={user} serverEntries={serverEntries} subcategories={subcategories} places={places} reviews={reviews} aiEnabled={aiConfigured()} kakaoJsKey={process.env.KAKAO_JS_KEY ?? ""}>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

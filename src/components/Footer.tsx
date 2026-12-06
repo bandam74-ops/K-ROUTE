@@ -21,7 +21,7 @@ export default function Footer() {
           <p>{ko ? "‘예시 데이터’는 화면 구성을 위한 가상의 정보이며 실존 장소가 아닙니다." : "'Sample data' is fictional and for layout only."}</p>
           <p>{ko ? "‘세부정보 미검증’ 장소는 영업시간·요금을 방문 전 반드시 확인하세요." : "For 'unverified' places, confirm hours and fees before visiting."}</p>
           <p>{ko ? "취향 적합도는 방문객 평점과 별개의 개인화 지표입니다." : "Taste match is a personal score, separate from visitor ratings."}</p>
-          <p>{ko ? "‘맞춤형’에 입력한 취향은 이 브라우저에만 저장됩니다." : "Your 맞춤형 inputs are stored only in this browser."}</p>
+          <p>{ko ? "취향·후기·저장 장소는 본인만 볼 수 있습니다 (비로그인 시 이 브라우저에만 저장)." : "Your taste, reviews and saved places are private (browser-only when logged out)."}</p>
         </div>
         <div className="space-y-1 md:text-right">
           <Link href="/about" className="block hover:text-gold-300">{ko ? "개발 현황 · 로드맵" : "Build status · Roadmap"}</Link>

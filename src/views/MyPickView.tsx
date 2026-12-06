@@ -9,7 +9,7 @@ import { createFolder, deleteFolder, renameFolder, togglePick } from "@/server/a
 import type { Folder } from "@/server/picks";
 
 export default function MyPickView({ initialFolders }: { initialFolders: Folder[] | null }) {
-  const { locale, places, score } = usePrefs();
+  const { locale, places, score, reviews } = usePrefs();
   const ko = locale === "ko";
   const [folders, setFolders] = useState<Folder[] | null>(initialFolders);
   const [activeId, setActiveId] = useState<string | null>(initialFolders?.[0]?.id ?? null);
@@ -135,6 +135,29 @@ export default function MyPickView({ initialFolders }: { initialFolders: Folder[
           )}
         </section>
       )}
+
+      <section className="rounded-2xl bg-white p-6 ring-1 ring-ivory-200">
+        <div className="text-xs tracking-[0.25em] text-gold-600">MY REVIEW</div>
+        <h2 className="font-semibold text-forest-900">{ko ? "나의 방문 후기" : "My reviews"} <span className="text-sm font-normal text-ink-400">· {reviews.length}</span></h2>
+        <p className="text-xs text-ink-400">{ko ? "본인만 볼 수 있으며 공개 평점에 합산되지 않습니다." : "Private — not added to any public rating."}</p>
+        {reviews.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-600">{ko ? "장소 상세 화면에서 ‘다녀왔어요’를 눌러 후기를 남겨 보세요." : "Use “I visited” on a place page."}</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-ivory-200 text-sm">
+            {reviews.map((r) => {
+              const p = places.find((x) => x.id === r.placeId);
+              return (
+                <li key={r.placeId} className="py-2.5">
+                  <Link href={`/place/${r.placeId}`} className="font-semibold text-forest-900 hover:underline">{p ? p.name[locale] : r.placeId}</Link>
+                  <span className="ml-2 text-gold-500">{"★".repeat(r.rating)}</span><span className="text-ivory-300">{"★".repeat(5 - r.rating)}</span>
+                  {r.visitedOn && <span className="ml-2 text-xs text-ink-400">{r.visitedOn}</span>}
+                  {r.note && <p className="mt-0.5 line-clamp-2 text-xs text-ink-600">{r.note}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
