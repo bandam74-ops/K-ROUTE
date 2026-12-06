@@ -2,22 +2,22 @@
 
 import Link from "next/link";
 import { PlaceGrid } from "@/components/PlaceCard";
+import PickButton from "@/components/PickButton";
 import ShareButton from "@/components/ShareButton";
 import { PlaceVisual, StatusBadge } from "@/components/ui";
-import { getCategory, subLabel } from "@/lib/categories";
 import { mapLinks } from "@/lib/mapLinks";
 import { usePrefs } from "@/lib/prefs";
 import { regionLabel } from "@/lib/regions";
-import { getPlace, relatedPlaces } from "@/lib/repository";
+import { relatedPlaces } from "@/lib/repository";
 import type { Text } from "@/lib/types";
 
 export default function PlaceView({ id }: { id: string }) {
-  const { locale, score, setCoachOpen } = usePrefs();
-  const place = getPlace(id)!;
+  const { locale, score, setCoachOpen, places, getCat, subText, user } = usePrefs();
+  const place = places.find((p) => p.id === id)!;
   const ko = locale === "ko";
-  const cat = getCategory(place.category)!;
+  const cat = getCat(place.category)!;
   const links = mapLinks(place);
-  const related = relatedPlaces(place, score);
+  const related = relatedPlaces(place, places, score);
   const pm = score(place);
   const match = pm.base;
 
@@ -37,7 +37,7 @@ export default function PlaceView({ id }: { id: string }) {
 
   return (
     <article className="pb-10">
-      <PlaceVisual category={place.category} locale={locale} large className="h-56 md:h-80" />
+      <PlaceVisual category={place.category} locale={locale} large className="h-56 md:h-80" photo={place.photos?.[0]} alt={place.name[locale]} />
 
       <div className="container-page relative -mt-16">
         <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-ivory-200 md:p-8">
@@ -47,7 +47,7 @@ export default function PlaceView({ id }: { id: string }) {
           </div>
           <h1 className="mt-2 font-serif text-3xl text-forest-900 md:text-4xl">{place.name[locale]}</h1>
           <p className="mt-1 text-sm text-ink-600">
-            {regionLabel(place.region.sido, place.region.sigungu, locale)} · {place.subcategories.map((k) => subLabel(cat, k)?.[locale]).filter(Boolean).join(", ")}
+            {regionLabel(place.region.sido, place.region.sigungu, locale)} · {place.subcategories.map((k) => subText(place.category, k)?.[locale]).filter(Boolean).join(", ")}
           </p>
           <p className="mt-4 max-w-3xl leading-relaxed text-ink-900">{place.summary[locale]}</p>
 
@@ -73,11 +73,20 @@ export default function PlaceView({ id }: { id: string }) {
             {place.phone && <a href={`tel:${place.phone}`} className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-ivory-300">📞 {ko ? "전화" : "Call"}</a>}
             {place.website && <a href={place.website} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-ivory-300">🌐 {ko ? "홈페이지·예약" : "Website"}</a>}
             <ShareButton title={place.name[locale]} text={place.summary[locale]} ko={ko} />
-            <button disabled title={ko ? "2차 개발(로그인·DB) 후 사용 가능" : "Available after phase 2"} className="cursor-not-allowed rounded-full bg-ivory-100 px-4 py-2 text-sm text-ink-400">
-              ♡ MY PICK <span className="text-[10px]">({ko ? "2차" : "P2"})</span>
-            </button>
+            <PickButton placeId={place.id} />
+            {user?.role === "admin" && (
+              <Link href={`/admin/places/${place.id}`} className="rounded-full bg-forest-100 px-4 py-2 text-sm text-forest-800 ring-1 ring-forest-600/30">✎ {ko ? "관리자 편집" : "Edit"}</Link>
+            )}
           </div>
         </div>
+
+        {place.photos && place.photos.length > 1 && (
+          <div className="mt-6 flex gap-3 overflow-x-auto pb-2">
+            {place.photos.slice(1).map((ph) => (
+              <PlaceVisual key={ph.id} category={place.category} locale={locale} photo={ph} alt={place.name[locale]} className="h-32 w-48 shrink-0 rounded-xl" />
+            ))}
+          </div>
+        )}
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <section className="rounded-2xl bg-white p-6 ring-1 ring-ivory-200 lg:col-span-2">

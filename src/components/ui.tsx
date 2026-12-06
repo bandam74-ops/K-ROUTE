@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCategory } from "@/lib/categories";
-import type { CategoryKey, DataStatus, Locale } from "@/lib/types";
+import type { CategoryKey, DataStatus, Locale, PhotoMeta } from "@/lib/types";
 
 const STATUS: Record<DataStatus, { ko: string; en: string; cls: string; tip: { ko: string; en: string } }> = {
   sample: {
@@ -41,13 +41,30 @@ export function PlaceVisual({
   locale,
   className = "",
   large = false,
+  photo,
+  alt,
 }: {
   category: CategoryKey;
   locale: Locale;
   className?: string;
   large?: boolean;
+  photo?: PhotoMeta;
+  alt?: string;
 }) {
   const cat = getCategory(category)!;
+  if (photo) {
+    return (
+      <div className={`relative overflow-hidden bg-forest-900 ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/api/photos/${photo.id}`} alt={alt ?? cat.label[locale]} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        {(photo.credit || photo.license) && (
+          <span className="absolute bottom-1.5 right-2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-white/90">
+            {[photo.credit, photo.license].filter(Boolean).join(" · ")}
+          </span>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={`relative overflow-hidden bg-gradient-to-br ${cat.gradient} ${className}`} role="img" aria-label={cat.label[locale]}>
       <svg className="absolute inset-x-0 bottom-0 w-full opacity-30" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden>

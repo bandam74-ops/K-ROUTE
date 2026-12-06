@@ -1,8 +1,8 @@
 # K-ROUTE 설계 문서
 
 > Discover Korea, Enjoy Life. — 나의 취향으로 발견하는 대한민국
-> 문서 기준일: 2026-12-06 · 현재 단계: **1차 개발 + 맞춤형 취향 분석 완료 · GitHub Pages 배포**
-> 배포 주소: https://bandam74-ops.github.io/K-ROUTE/
+> 문서 기준일: 2026-12-06 · 현재 단계: **2차 개발 완료** (로그인·DB·MY PICK·취향 동기화·관리자)
+> 운영 배포: Vercel + Neon 연결 대기 — [DEPLOY.md](DEPLOY.md) · 1차 정적 데모: https://bandam74-ops.github.io/K-ROUTE/
 
 ---
 
@@ -12,12 +12,12 @@
 |---|---|---|
 | 프레임워크 | **Next.js 15 (App Router) + React 19 + TypeScript** | 서버 렌더링(SEO·공유 미리보기), API 키를 서버에서만 다루는 서버 컴포넌트/Route Handler, 단일 코드베이스로 PC·모바일 대응 |
 | 스타일 | Tailwind CSS 4 (딥그린·아이보리·골드 디자인 토큰) | 반응형·일관된 디자인 시스템 |
-| DB (2차~) | **PostgreSQL + PostGIS** (권장: Supabase) | 좌표 기반 거리 검색, 인증·스토리지 일체형, 행 단위 보안(RLS)으로 개인 데이터 보호 |
-| ORM (2차~) | Prisma 또는 Drizzle | 스키마 마이그레이션 관리 |
-| 인증 (2차~) | Supabase Auth 또는 Auth.js — 카카오·네이버·구글 로그인 | 국내 사용자 친화 |
+| DB | **PostgreSQL** — 운영: Neon/Supabase (`DATABASE_URL`), 로컬: 내장 PGlite (설치 불필요) | 같은 SQL로 로컬·운영 동일 동작. 4차 동선 계산 시 PostGIS 추가 검토 |
+| DB 접근 | ORM 없이 매개변수화 SQL (`src/server/db.ts`), 버전 번호 기반 자동 마이그레이션 (`schema.ts`) | 의존성 최소화, SQL 주입 방지 |
+| 인증 | 자체 구현 세션(HttpOnly 쿠키, 토큰 해시 저장) + 이메일/비밀번호(scrypt) + 카카오·네이버·구글 OAuth | 외부 인증 서비스 없이 동작, 소셜 로그인은 키 설정 시 활성화 |
 | AI (3차~) | Claude API (서버 측 호출) | 자연어 취향 해석, 웹 검색 결과 요약·검증, 코스 설계 |
-| 배포 (현재) | **GitHub Pages** — 정적 내보내기(`output: "export"`), `main` 푸시 시 GitHub Actions가 자동 빌드·배포 | 무료, 서버 불필요 |
-| 배포 (2차~) | Vercel 등 서버 실행 가능한 호스팅으로 이전 | 로그인·DB·API 키는 서버가 필요해 정적 호스팅만으로는 불가 |
+| 배포 | **Vercel** (GitHub 연동 자동 배포) — 설정 순서는 [DEPLOY.md](DEPLOY.md) | 2차부터 서버 필요 (GitHub Pages의 1차 정적 데모는 그대로 유지) |
+| CI | GitHub Actions: 타입 검사 + 빌드 (`.github/workflows/ci.yml`) | |
 
 **현재 1차 구조**
 
@@ -32,7 +32,11 @@ src/
     my-style/             학습된 취향 · 조정된 가중치 · 입력 기록
     my-pick/ login/       2차 예정 안내
     about/                개발 현황표
-  views/                  화면 본체 (클라이언트 컴포넌트) — app/ 의 page.tsx 는 정적 경로·메타데이터만 담당
+    admin/                관리자 (대시보드·장소·사진·세부 카테고리·사용자·백업)
+    login/                이메일·소셜 로그인
+    api/                  사진 제공, 백업 내려받기, OAuth 콜백
+  server/                 서버 전용 코드 (DB·인증·OAuth·검증·백업·서버 액션)
+  views/                  화면 본체 (클라이언트 컴포넌트)
   components/             Header(메가메뉴·모바일), TasteCoach(맞춤형 버튼·패널), PlaceCard, FilterBar, ShareButton, ui
   lib/
     types.ts              Place 등 도메인 타입 (DataStatus: sample | unverified | verified)
@@ -48,7 +52,7 @@ src/
     data/places.ts        초기 데이터 (2차에 DB 시드로 이전)
 ```
 
-`repository.ts`의 함수 시그니처(`findPlaces`, `getPlace`, …)를 유지한 채 내부만 DB 조회로 바꾸면 화면 코드는 수정 없이 2차로 넘어갈 수 있게 설계했습니다.
+데이터 흐름: 루트 레이아웃(서버)이 DB에서 장소·세부 카테고리·로그인 사용자·취향 기록을 읽어 `PrefsProvider`로 전달 → 각 화면은 브라우저에서 개인 맞춤 점수로 정렬. 데이터 변경은 모두 서버 액션(`src/server/actions/*`)으로 처리하며, 각 액션이 로그인·관리자 권한을 다시 확인합니다. 장소 수가 수천 곳 이상으로 늘면(3차 전국 확장) 목록 조회를 페이지 단위 서버 검색으로 전환합니다.
 
 ---
 
@@ -152,7 +156,10 @@ MATCH = Σ(기준 가중치 × 장소 속성값[0~100]) ÷ Σ(평가된 기준�
 
 ---
 
-## 6. 데이터베이스 구조 (2차 구현 예정, PostgreSQL)
+## 6. 데이터베이스 구조
+
+**2차 구현 완료 (`src/server/schema.ts`)**: users · oauth_accounts · sessions · subcategories · places(인덱스 컬럼 + 상세 jsonb) · place_photos(이미지 bytea + 사용 권한) · pick_folders · picks · taste_entries · meta(스키마 버전).
+아래는 전체 목표 구조이며, 3차 이후 항목(discovery_candidates, reviews, routes, share_links 등)은 해당 단계에서 추가합니다.
 
 ```sql
 -- 사용자 / 권한
@@ -232,7 +239,7 @@ share_links      (token text pk, route_id or place_id, locale, expires_at, revok
 |---|---|---|
 | **1차** | 메인, 메뉴바(메가메뉴·모바일), 반응형, 한/영 전환, 카테고리 탐색·필터·정렬, 통합검색, 장소 상세, 지도 검색 링크, 적합도 계산·근거 표시, 링크 공유 | ✅ 완료 |
 | **1차+** | 맞춤형 버튼·반복 입력 취향 분석·확인 후 반영·추천 재계산, MY STYLE 학습 결과, GitHub Pages 자동 배포 | ✅ 완료 |
-| 2차 | 서버 호스팅 이전, Supabase(PostgreSQL), 소셜 로그인, MY PICK 폴더 저장, 맞춤 취향 계정 동기화, 관리자(장소 CRUD·사진·카테고리·백업) | 예정 |
+| **2차** | PostgreSQL, 이메일 로그인, 카카오·네이버·구글 로그인(키 설정 시), MY PICK 폴더, 맞춤 취향 계정 동기화, 관리자(장소 CRUD·사진·세부 카테고리·사용자·백업/복구) | ✅ 완료 · 운영 배포는 Vercel·DB 계정 연결 필요 |
 | 3차 | TourAPI·카카오 로컬·네이버 검색 연동, AI 웹 검색 → 관리자 승인 큐, 중복 확인, 폐업·영업시간 갱신, 자연어 취향 입력, 방문 평가 기반 학습 제안, 실제 사진 | 예정 |
 | 4차 | AI ROUTE: 조건 입력 → 최적 1 + 대안 2 코스, 이동시간 계산, 장소 교체·순서 변경 시 재계산, 전체 동선 지도 | 예정 |
 | 5차 | 카카오톡 공유, 로그인 없는 공유 페이지(만료·삭제), 영문 일정표, PDF·이미지 저장 | 예정 |

@@ -7,16 +7,16 @@ import { PlaceGrid } from "@/components/PlaceCard";
 import { SectionTitle } from "@/components/ui";
 import { CATEGORIES } from "@/lib/categories";
 import { usePrefs } from "@/lib/prefs";
-import { countByCategory, filterPlaces, rankPlaces } from "@/lib/repository";
+import { countByCategory, rankPlaces } from "@/lib/repository";
 import { understanding } from "@/lib/taste";
 
 export default function HomeView() {
-  const { locale, score, derived, entries, setCoachOpen, hydrated } = usePrefs();
+  const { locale, score, derived, entries, setCoachOpen, hydrated, places } = usePrefs();
   const ko = locale === "ko";
   const router = useRouter();
   const [q, setQ] = useState("");
-  const counts = countByCategory();
-  const top = useMemo(() => rankPlaces(filterPlaces({}), score).slice(0, 8), [score]);
+  const counts = countByCategory(places);
+  const top = useMemo(() => rankPlaces(places, score).slice(0, 8), [places, score]);
   const level = understanding(derived);
 
   const tiles = [

@@ -5,14 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import FilterBar from "@/components/FilterBar";
 import { PlaceGrid } from "@/components/PlaceCard";
-import { CATEGORIES, getCategory } from "@/lib/categories";
+import { CATEGORIES } from "@/lib/categories";
 import type { CategoryKey } from "@/lib/types";
 import { usePrefs } from "@/lib/prefs";
 import { filterPlaces, rankPlaces, type SortKey } from "@/lib/repository";
 
 export default function ExploreView({ categoryKey }: { categoryKey: CategoryKey }) {
-  const cat = getCategory(categoryKey)!;
-  const { locale, score } = usePrefs();
+  const { locale, score, places: all, getCat } = usePrefs();
+  const cat = getCat(categoryKey)!;
   const ko = locale === "ko";
   const sp = useSearchParams();
   const get = (k: string) => sp.get(k) || undefined;
@@ -20,10 +20,10 @@ export default function ExploreView({ categoryKey }: { categoryKey: CategoryKey 
   const sido = get("sido"), sigungu = get("sigungu"), sub = get("sub"), real = get("real");
 
   const places = useMemo(
-    () => rankPlaces(filterPlaces({ category: cat.key, sido, sigungu, sub, realOnly: real === "1" }), score, sort),
-    [cat.key, sido, sigungu, sub, real, score, sort],
+    () => rankPlaces(filterPlaces(all, { category: cat.key, sido, sigungu, sub, realOnly: real === "1" }), score, sort),
+    [all, cat.key, sido, sigungu, sub, real, score, sort],
   );
-  const allCount = filterPlaces({ category: cat.key }).length;
+  const allCount = filterPlaces(all, { category: cat.key }).length;
 
   return (
     <div>

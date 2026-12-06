@@ -47,4 +47,13 @@ export type Place = {
   sources: Source[];
   /** 정보 최종 확인 날짜 (YYYY-MM-DD). 미확인이면 null */
   verifiedAt: string | null;
+  /** 등록된 사진 (2차: 관리자 업로드, 사용 권한 정보 필수) */
+  photos?: PhotoMeta[];
 };
+
+export type PhotoMeta = { id: string; license: string; credit: string; sourceUrl: string };
+
+/** 세부 카테고리 (2차부터 DB에서 관리) */
+export type SubcategoryRow = { category: CategoryKey; key: string; label: Text; sort: number };
+
+export type SessionUser = { id: string; name: string; email: string | null; role: "user" | "admin" };

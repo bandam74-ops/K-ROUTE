@@ -83,7 +83,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  * 개인 맞춤 적합도 = (조정된 가중치로 계산한 기본 적합도) + 맞춤 보정(최대 ±25)
  * 맞춤 보정 근거: 선호/비선호 세부유형, 분야, 지역, 키워드
  */
-export function personalMatch(place: Place, d: DerivedTaste | null, profile?: TasteProfile): PersonalMatch {
+export function personalMatch(
+  place: Place,
+  d: DerivedTaste | null,
+  profile?: TasteProfile,
+  subText: (cat: CategoryKey, key: string) => Text | undefined = (c, k) => subLabel(getCategory(c)!, k),
+): PersonalMatch {
   if (!d || d.findingCount === 0) {
     const base = computeMatch(place);
     return { score: base.score, raw: base.score ?? -1, points: 0, base, bonus: 0, reasons: [], personalized: false };
@@ -93,7 +98,7 @@ export function personalMatch(place: Place, d: DerivedTaste | null, profile?: Ta
 
   for (const s of place.subcategories) {
     const v = d.sub[`${place.category}:${s}`];
-    const l = subLabel(getCategory(place.category)!, s);
+    const l = subText(place.category, s);
     if (v) reasons.push({ text: { ko: `‘${l?.ko ?? s}’ 유형 선호`, en: `'${l?.en ?? s}' preference` }, delta: v * 3 });
   }
   const cv = d.category[place.category];

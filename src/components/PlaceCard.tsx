@@ -1,25 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { getCategory, subLabel } from "@/lib/categories";
 import { regionLabel } from "@/lib/regions";
 import type { PlaceWithMatch } from "@/lib/repository";
 import { usePrefs } from "@/lib/prefs";
 import { MatchPill, PlaceVisual, StatusBadge } from "./ui";
 
 export default function PlaceCard({ place }: { place: PlaceWithMatch }) {
-  const { locale } = usePrefs();
-  const cat = getCategory(place.category)!;
+  const { locale, getCat, subText } = usePrefs();
+  const cat = getCat(place.category)!;
   const subs = place.subcategories
     .slice(0, 2)
-    .map((k) => subLabel(cat, k)?.[locale])
+    .map((k) => subText(place.category, k)?.[locale])
     .filter(Boolean);
   return (
     <Link
       href={`/place/${place.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-ivory-200 transition hover:-translate-y-0.5 hover:shadow-lg"
     >
-      <PlaceVisual category={place.category} locale={locale} className="aspect-[4/3]" />
+      <PlaceVisual category={place.category} locale={locale} className="aspect-[4/3]" photo={place.photos?.[0]} alt={place.name[locale]} />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold tracking-[0.18em] text-gold-600">{cat.code}</span>

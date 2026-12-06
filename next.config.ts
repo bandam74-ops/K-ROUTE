@@ -1,17 +1,25 @@
 import type { NextConfig } from "next";
 
-/**
- * GitHub Pages 정적 배포.
- * 저장소 경로(예: /K-ROUTE)는 배포 워크플로에서 NEXT_PUBLIC_BASE_PATH 로 주입한다. 로컬 개발 시에는 빈 값.
- */
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  output: "export",
-  trailingSlash: true,
-  basePath,
-  images: { unoptimized: true },
+  // 내장 PostgreSQL(WASM)은 번들링하지 않고 Node에서 직접 로드
+  serverExternalPackages: ["@electric-sql/pglite"],
+  experimental: {
+    // 관리자 사진 업로드(최대 4MB)·백업 복구 파일
+    serverActions: { bodySizeLimit: "25mb" },
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -4,25 +4,27 @@
 
 전국의 먹거리·쉴거리·즐길거리·볼거리·머물거리를 개인 취향에 맞게 추천하고, 최적의 여행 동선을 설계해 주는 개인 맞춤형 여행 큐레이션 플랫폼입니다.
 
-**배포 주소: https://bandam74-ops.github.io/K-ROUTE/**
+- **현재 단계: 2차 개발 완료** — 로그인 · 데이터베이스 · MY PICK · 맞춤 취향 계정 동기화 · 관리자 모드
+- 운영 배포 방법: [docs/DEPLOY.md](docs/DEPLOY.md) (Vercel + Neon, 약 10분)
+- 1차 정적 데모 (로그인 없음): https://bandam74-ops.github.io/K-ROUTE/
 
 ## 맞춤형 — 나를 이해하는 취향 분석
 
 모든 화면 오른쪽 아래에 따라다니는 **‘맞춤형’ 버튼**을 누르고 떠오르는 생각을 자유롭게 적으면,
 취향을 분석해 "이렇게 이해했어요"로 보여 주고, 확인한 항목만 반영해 모든 추천 순위를 다시 계산합니다.
-입력을 반복할수록 이해도가 올라가고 추천이 나에게 맞춰집니다. (규칙 기반 분석 · 이 브라우저에만 저장)
+입력을 반복할수록 이해도가 올라가고 추천이 나에게 맞춰집니다. (규칙 기반 분석 · 비로그인 시 브라우저, 로그인 시 내 계정에 저장)
 
 ## 실행
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # out/ 폴더에 정적 사이트 생성
+cp .env.example .env.local   # ADMIN_EMAILS 에 관리자 이메일 입력
+npm run dev                  # http://localhost:3000
 ```
 
-Node.js 20 이상이 필요합니다. 외부 API 키 없이 실행됩니다.
+Node.js 20 이상이 필요합니다. `DATABASE_URL`이 없으면 내장 PostgreSQL(PGlite, `.data/`)을 자동으로 사용하므로 별도 설치 없이 실행됩니다. 첫 실행 시 테이블 생성과 초기 데이터 적재가 자동으로 이루어집니다.
 
-`main` 브랜치에 푸시하면 GitHub Actions(`.github/workflows/deploy.yml`)가 정적 사이트를 빌드해 GitHub Pages에 자동 배포합니다.
+`ADMIN_EMAILS`에 넣은 이메일로 회원가입하면 관리자(`/admin`)가 됩니다.
 
 ## 문서
 

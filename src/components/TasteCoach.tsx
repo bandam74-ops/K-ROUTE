@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyze, type Insight } from "@/lib/analyzer";
 import { usePrefs } from "@/lib/prefs";
-import { filterPlaces, rankPlaces } from "@/lib/repository";
+import { rankPlaces } from "@/lib/repository";
 import { nextQuestion, understanding } from "@/lib/taste";
 
 type Stage = "ask" | "review" | "applied";
@@ -14,7 +14,7 @@ type Stage = "ask" | "review" | "applied";
  * 떠오르는 생각을 반복 입력 → 분석 결과 확인·선택 → 반영 → 추천 갱신 → 다음 질문.
  */
 export default function TasteCoach() {
-  const { locale, tx, coachOpen: open, setCoachOpen: setOpen, addEntry, derived, score, entries, hydrated } = usePrefs();
+  const { locale, tx, coachOpen: open, setCoachOpen: setOpen, addEntry, derived, score, entries, hydrated, places, user, syncState } = usePrefs();
   const ko = locale === "ko";
   const [text, setText] = useState("");
   const [stage, setStage] = useState<Stage>("ask");
@@ -26,7 +26,7 @@ export default function TasteCoach() {
 
   const level = understanding(derived);
   const question = nextQuestion(derived, asked);
-  const top = useMemo(() => rankPlaces(filterPlaces({}), score).slice(0, 3), [score]);
+  const top = useMemo(() => rankPlaces(places, score).slice(0, 3), [places, score]);
 
   useEffect(() => {
     if (open && stage === "ask") setTimeout(() => inputRef.current?.focus(), 50);
@@ -227,9 +227,11 @@ export default function TasteCoach() {
           </div>
 
           <footer className="border-t border-ivory-200 bg-white px-5 py-2.5 text-[10px] leading-relaxed text-ink-400">
-            {ko
-              ? "키워드·문맥 규칙 기반 분석 · 이 브라우저에만 저장(서버 전송 없음) · Claude AI 분석은 3차 예정 · "
-              : "Rule-based keyword analysis · stored only in this browser · Claude AI analysis planned (phase 3) · "}
+            {ko ? "키워드·문맥 규칙 기반 분석 · " : "Rule-based analysis · "}
+            {user
+              ? ko ? `내 계정에 저장${syncState === "saving" ? " 중…" : syncState === "error" ? " 실패 — 다시 시도해 주세요" : "됨"} · ` : `saved to account${syncState === "error" ? " (failed)" : ""} · `
+              : ko ? "이 브라우저에만 저장 (로그인하면 계정에 보관) · " : "browser only (log in to keep it) · "}
+            {ko ? "AI 분석은 3차 · " : "AI in phase 3 · "}
             <Link href="/my-style" onClick={() => setOpen(false)} className="text-forest-700 underline">
               {ko ? "분석 결과 전체 보기" : "See full profile"}
             </Link>

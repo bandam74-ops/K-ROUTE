@@ -3,8 +3,10 @@ import { Noto_Sans_KR, Playfair_Display } from "next/font/google";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import TasteCoach from "@/components/TasteCoach";
-import { CATEGORIES } from "@/lib/categories";
 import { PrefsProvider } from "@/lib/prefs";
+import { listTasteEntries } from "@/server/taste";
+import { getCurrentUser } from "@/server/auth";
+import { listPlaces, listSubcategories } from "@/server/places";
 import "./globals.css";
 
 const noto = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-noto" });
@@ -17,12 +19,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#1f3d2b" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [user, subcategories, places] = await Promise.all([getCurrentUser(), listSubcategories(), listPlaces()]);
+  const serverEntries = user ? await listTasteEntries(user.id) : null;
   return (
     <html lang="ko" className={`${noto.variable} ${playfair.variable}`}>
       <body className="min-h-dvh flex flex-col antialiased">
-        <PrefsProvider>
-          <Header categories={CATEGORIES} />
+        <PrefsProvider user={user} serverEntries={serverEntries} subcategories={subcategories} places={places}>
+          <Header />
           <main className="flex-1">{children}</main>
           <Footer />
           <TasteCoach />

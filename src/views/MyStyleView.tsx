@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { CATEGORIES, getCategory, subLabel } from "@/lib/categories";
+import { CATEGORIES, getCategory } from "@/lib/categories";
 import { usePrefs } from "@/lib/prefs";
 import { DEFAULT_PROFILE } from "@/lib/profile";
 import { understanding } from "@/lib/taste";
 import type { CategoryKey } from "@/lib/types";
 
 export default function MyStyleView() {
-  const { locale, tx, derived, profile, entries, removeEntry, resetTaste, setCoachOpen, hydrated } = usePrefs();
+  const { locale, tx, derived, profile, entries, removeEntry, resetTaste, setCoachOpen, hydrated, subText, user } = usePrefs();
   const ko = locale === "ko";
   const level = understanding(derived);
 
@@ -54,7 +54,7 @@ export default function MyStyleView() {
                   {subs.map(([k, v]) => {
                     const [c, s] = k.split(":");
                     const cat = getCategory(c)!;
-                    return chip(`${cat.label[locale]} · ${tx(subLabel(cat, s)) || s}`, v);
+                    return chip(`${cat.label[locale]} · ${tx(subText(cat.key, s)) || s}`, v);
                   })}
                 </div>
               </div>
@@ -164,8 +164,13 @@ export default function MyStyleView() {
           <li>{ko ? "입력 문장을 절 단위로 나눠 취향 개념(음식·풍경·분위기·지역·동행 등 50여 개)과 부정·강조 표현을 찾습니다." : "Sentences are split into clauses; ~50 taste concepts plus negation/emphasis are detected."}</li>
           <li>{ko ? "분석 결과는 바로 저장되지 않고, 사용자가 확인·선택한 항목만 반영됩니다." : "Nothing is saved until you confirm it."}</li>
           <li>{ko ? "맞춤 적합도 = 조정된 가중치로 계산한 기본 적합도 + 선호 유형·지역·키워드 보정(최대 ±25)." : "Match = base score with adjusted weights + type/region/keyword adjustment (±25 max)."}</li>
-          <li>{ko ? "기록을 삭제하면 남은 기록으로 취향을 다시 계산합니다. 데이터는 이 브라우저에만 저장됩니다." : "Deleting an entry recomputes from the rest. Data stays in this browser."}</li>
-          <li>{ko ? "3차 개발에서 Claude AI 기반 해석, 로그인 계정 동기화, 방문 후 평가 학습이 추가됩니다." : "Phase 3 adds Claude AI interpretation, account sync and review learning."}</li>
+          <li>{ko ? "기록을 삭제하면 남은 기록으로 취향을 다시 계산합니다." : "Deleting an entry recomputes from the rest."}</li>
+          <li>
+            {user
+              ? ko ? "로그인 상태: 기록이 내 계정에 저장되어 어느 기기에서나 같은 추천을 받습니다. 다른 사람은 볼 수 없습니다." : "Logged in: saved to your account, private, available on any device."
+              : ko ? "비로그인 상태: 이 브라우저에만 저장됩니다. 로그인하면 지금까지의 기록이 계정으로 옮겨집니다." : "Not logged in: stored in this browser only. Logging in moves it to your account."}
+          </li>
+          <li>{ko ? "3차 개발에서 Claude AI 기반 해석과 방문 후 평가 학습이 추가됩니다." : "Phase 3 adds Claude AI interpretation and review learning."}</li>
         </ul>
         <Link href="/about" className="mt-3 inline-block text-forest-700 underline underline-offset-4">{ko ? "전체 개발 현황" : "Build status"}</Link>
       </section>

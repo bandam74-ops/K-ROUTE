@@ -10,7 +10,7 @@ import { usePrefs } from "@/lib/prefs";
 import { filterPlaces, rankPlaces, type SortKey } from "@/lib/repository";
 
 export default function SearchView() {
-  const { locale, score } = usePrefs();
+  const { locale, score, places } = usePrefs();
   const ko = locale === "ko";
   const sp = useSearchParams();
   const get = (k: string) => sp.get(k) || undefined;
@@ -18,7 +18,7 @@ export default function SearchView() {
   const sort = (["match", "name", "status"].includes(get("sort") ?? "") ? get("sort") : "match") as SortKey;
   const sido = get("sido"), sigungu = get("sigungu"), real = get("real");
 
-  const results = useMemo(() => rankPlaces(filterPlaces({ q, sido, sigungu, realOnly: real === "1" }), score, sort), [q, sido, sigungu, real, score, sort]);
+  const results = useMemo(() => rankPlaces(filterPlaces(places, { q, sido, sigungu, realOnly: real === "1" }), score, sort), [places, q, sido, sigungu, real, score, sort]);
   // 전체 결과 vs 취향 맞춤 추천(맞춤 적합도 80 이상) 구분
   const picks = results.filter((p) => (p.match.score ?? 0) >= 80);
 
